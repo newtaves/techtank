@@ -1,0 +1,3 @@
+runtime: python313
+entrypoint: gunicorn -b :80 main:app
+instance_class: F4

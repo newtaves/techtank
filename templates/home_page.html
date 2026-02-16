@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QuantVista | Premium</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    height: 100%;
+    font-family: Inter, system-ui, sans-serif;
+    color: #020617;
+    overflow: hidden;
+}
+
+/* ===== PASTEL BACKGROUND THEME ===== */
+.bg {
+    position: fixed;
+    inset: 0;
+    z-index: -3;
+    background: linear-gradient(
+        135deg,
+        #f6b7c9 0%,
+        #f4d9df 30%,
+        #f7f7f7 55%,
+        #d8eef6 75%,
+        #bfe3f3 100%
+    );
+}
+
+/* ===== SHINY DIAGONAL WAVE ===== */
+.shine {
+    position: fixed;
+    inset: -50%;
+    z-index: -2;
+    background: linear-gradient(
+        45deg,
+        transparent 40%,
+        rgba(255,255,255,0.6) 50%,
+        transparent 60%
+    );
+    animation: shineMove 8s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes shineMove {
+    0% {
+        transform: translate(-30%, 30%);
+    }
+    100% {
+        transform: translate(30%, -30%);
+    }
+}
+
+/* ===== LAYOUT ===== */
+.main {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.container {
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+}
+
+/* ===== HEADER ===== */
+header {
+    margin-bottom: 56px;
+}
+
+h1 {
+    font-size: 2.8rem;
+    font-weight: 800;
+    margin: 0 0 10px;
+    background: linear-gradient(to right, #020617, #475569);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.sub-header {
+    font-size: 1.1rem;
+    color: #475569;
+}
+
+/* ===== BUTTONS ===== */
+.button-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.btn {
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(16px);
+    border-radius: 18px;
+    padding: 18px 26px;
+    border: 1px solid rgba(0,0,0,0.08);
+    color: #020617;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 1.3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: all .4s cubic-bezier(.23,1,.32,1);
+}
+
+.btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 40px -15px rgba(0,0,0,0.25);
+}
+
+.emoji-box {
+    background: rgba(255,255,255,0.6);
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(0,0,0,0.08);
+}
+
+/* ===== WAVE EMOJI FIX ===== */
+h1 .waving-hand {
+    -webkit-text-fill-color: initial;
+    -webkit-background-clip: initial;
+    display: inline-block;
+}
+</style>
+</head>
+
+<body>
+    <div class="bg"></div>
+    <div class="shine"></div>
+
+    <main class="main">
+        <div class="container">
+            <header>
+                <h1>QuantVista <span class="waving-hand">👋</span></h1>
+                <p class="sub-header">What would you like to achieve today?</p>
+            </header>
+
+            <div class="button-stack">
+                <form method="POST" action="{{ url_for('handle_buttons') }}" class="button-stack">
+                <button class="btn" name="action" value="dashboard_market_redirect">
+                    <div class="emoji-box">📈</div>
+                    MARKET DASHBAORD 
+                </button>
+
+                <button class="btn" name="action" value="market_redirect">
+                    <div class="emoji-box">📈</div>
+                    CHECK OUT THE MARKET
+                </button>
+
+                <button class="btn" name="action" value="compare_market_redirect">
+                    <div class="emoji-box">⚖️</div>
+                    COMPARE THE MARKETS
+                </button>
+
+                <button class="btn" name="action" value="company_dashboard_redirect">
+                    <div class="emoji-box">🏢</div>
+                    COMPANY DASHBOARD
+                </button>
+            </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

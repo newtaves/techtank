@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuantVista | Compare Markets</title>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { 
+            margin: 0; 
+            min-height: 100vh; 
+            font-family: 'Inter', system-ui, -apple-system, sans-serif; 
+            color: #020617; 
+        }
+
+        /* ===== PREMIUM THEME BACKGROUND ===== */
+        .bg { 
+            position: fixed; 
+            inset: 0; 
+            z-index: -3; 
+            background: linear-gradient(135deg, #f6b7c9 0%, #f4d9df 30%, #f7f7f7 55%, #d8eef6 75%, #bfe3f3 100%); 
+        }
+        .shine { 
+            position: fixed; 
+            inset: -50%; 
+            z-index: -2; 
+            background: linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.6) 50%, transparent 60%); 
+            animation: shineMove 8s linear infinite; 
+            pointer-events: none; 
+        }
+        @keyframes shineMove { 0% { transform: translate(-30%, 30%); } 100% { transform: translate(30%, -30%); } }
+
+        /* ===== LAYOUT ===== */
+        .container { max-width: 1100px; margin: 40px auto; padding: 0 20px; }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-radius: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.12);
+        }
+
+        .header-section { text-align: center; margin-bottom: 40px; }
+        .header-section h1 { font-size: 2.2rem; margin: 0; letter-spacing: -0.02em; }
+        .header-section p { opacity: 0.6; margin-top: 8px; }
+
+
+        /*======NAVBAR========*/        
+        .top-nav {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 0 10px;
+        }
+
+        .top-nav a {
+            margin-left: 28px;
+            text-decoration: none;
+            color: #020617;
+            font-weight: 600;
+            font-size: 1.05rem;
+            transition: color 0.3s;
+        }
+
+        .top-nav a:hover {
+            color: #475569;
+        }
+
+
+        /* ===== SELECTION GRID ===== */
+        .selection-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 24px; 
+            margin-bottom: 30px; 
+        }
+
+        .market-card {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 24px;
+            padding: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .market-card h3 { 
+            margin: 0 0 15px 0; 
+            font-size: 1rem; 
+            text-transform: uppercase; 
+            letter-spacing: 0.05em; 
+            opacity: 0.7; 
+        }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.85rem; margin-bottom: 5px; font-weight: 600; opacity: 0.8; }
+
+        select {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            background: rgba(255, 255, 255, 0.8);
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+        select:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+
+        .btn-compare {
+            width: 100%;
+            background: #020617;
+            color: white;
+            padding: 18px;
+            border-radius: 16px;
+            border: none;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .btn-compare:hover { transform: translateY(-2px); background: #1e293b; }
+        .btn-compare:active { transform: translateY(0); }
+
+        /* ===== CHART AREAS ===== */
+        .chart-container { margin-top: 40px; }
+        .chart-box {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 30px;
+            min-height: 400px;
+        }
+        .chart-title { font-weight: 600; margin-bottom: 15px; padding-left: 10px; border-left: 4px solid #020617; }
+
+        @media (max-width: 768px) {
+            .selection-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg"></div>
+    <div class="shine"></div>
+
+    <div class="container">
+            <!-- TOP RIGHT NAVIGATION -->
+        <div class="top-nav">
+            <a href="{{ url_for('home') }}">Home</a>
+            <a href="{{ url_for('dashboard_market.dashboard_market') }}">Market Dashboard</a>
+            <a href="{{ url_for('market.market') }}">Market Charts</a>
+            <a href="{{ url_for('compare_market.compare_market') }}">Market Comparison</a>
+            <a href="{{ url_for('ask_ai.ask_ai') }}">Ask AI</a>
+        </div>
+        <div class="glass-panel">
+            <div class="header-section">
+                <h1>⚖️ Market Comparison</h1>
+                <p>Analyze price action and relative returns across global markets</p>
+            </div>
+            
+            <div class="selection-grid">
+                <div class="market-card">
+                    <h3>Market Asset A</h3>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="cat1" onchange="updateMarkets(1)">
+                            {% for cat in options.keys() %}<option value="{{cat}}">{{cat}}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Select Market</label>
+                        <select id="mkt1"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Time Period</label>
+                        <select id="per1">
+                            {% for p in periods.keys() %}<option value="{{p}}">{{p}}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="market-card">
+                    <h3>Market Asset B</h3>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="cat2" onchange="updateMarkets(2)">
+                            {% for cat in options.keys() %}<option value="{{cat}}">{{cat}}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Select Market</label>
+                        <select id="mkt2"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Time Period</label>
+                        <select id="per2">
+                            {% for p in periods.keys() %}<option value="{{p}}">{{p}}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-compare" onclick="runComparison()">
+                <span>GENERATE ANALYTICS</span>
+            </button>
+
+            <div class="chart-container" id="results-area" style="display: none;">
+                <div class="chart-title">Price Correlation (Dual Axis)</div>
+                <div id="price-plot" class="chart-box"></div>
+
+                <div class="chart-title">Cumulative Returns (%)</div>
+                <div id="returns-plot" class="chart-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const optionsMap = {{ options | tojson }};
+
+        function updateMarkets(id) {
+            const cat = document.getElementById(`cat${id}`).value;
+            const mktSelect = document.getElementById(`mkt${id}`);
+            mktSelect.innerHTML = "";
+            Object.keys(optionsMap[cat]).forEach(mkt => {
+                const opt = document.createElement("option");
+                opt.value = mkt; 
+                opt.text = mkt;
+                mktSelect.appendChild(opt);
+            });
+        }
+
+        // Initialize dropdowns on load
+        updateMarkets(1); 
+        updateMarkets(2);
+
+        async function runComparison() {
+            const btn = document.querySelector('.btn-compare');
+            btn.innerText = "Processing Data...";
+            btn.style.opacity = "0.7";
+
+            const payload = {
+                cat1: document.getElementById('cat1').value,
+                mkt1: document.getElementById('mkt1').value,
+                per1: document.getElementById('per1').value,
+                cat2: document.getElementById('cat2').value,
+                mkt2: document.getElementById('mkt2').value,
+                per2: document.getElementById('per2').value
+            };
+
+            try {
+                const response = await fetch('/compare-market/', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const res = await response.json();
+
+                if(res.success) {
+                    document.getElementById('results-area').style.display = 'block';
+                    renderPlots(res.m1, res.m2);
+                } else {
+                    alert("Error: " + res.error);
+                }
+            } catch (err) {
+                alert("Failed to connect to server.");
+            } finally {
+                btn.innerText = "GENERATE ANALYTICS";
+                btn.style.opacity = "1";
+            }
+        }
+
+        function renderPlots(m1, m2) {
+            const commonLayout = {
+                paper_bgcolor: "rgba(0,0,0,0)",
+                plot_bgcolor: "rgba(0,0,0,0)",
+                font: { family: 'Inter', color: '#020617' },
+                xaxis: { gridcolor: 'rgba(0,0,0,0.05)', zeroline: false },
+                margin: { t: 30, b: 40, l: 60, r: 60 },
+                legend: { orientation: 'h', y: -0.2 }
+            };
+
+            // 1. PRICE PLOT
+            const p_trace1 = { 
+                x: m1.dates, y: m1.prices, name: `${m1.name} (${m1.currency})`, 
+                type: 'scatter', line: {color: '#3b82f6', width: 2.5} 
+            };
+            const p_trace2 = { 
+                x: m2.dates, y: m2.prices, name: `${m2.name} (${m2.currency})`, 
+                type: 'scatter', yaxis: 'y2', line: {color: '#ef4444', width: 2.5} 
+            };
+            
+            const p_layout = {
+                ...commonLayout,
+                yaxis: { title: `${m1.name} Price`, color: '#3b82f6' },
+                yaxis2: { title: `${m2.name} Price`, overlaying: 'y', side: 'right', color: '#ef4444' }
+            };
+
+            Plotly.newPlot('price-plot', [p_trace1, p_trace2], p_layout);
+
+            // 2. RETURNS PLOT
+            
+            const r_trace1 = { 
+                x: m1.dates, y: m1.returns, name: `${m1.name} Return`, 
+                type: 'scatter', fill: 'tozeroy', line: {color: '#3b82f6', width: 3} 
+            };
+            const r_trace2 = { 
+                x: m2.dates, y: m2.returns, name: `${m2.name} Return`, 
+                type: 'scatter', fill: 'tozeroy', line: {color: '#ef4444', width: 3} 
+            };
+
+            const r_layout = {
+                ...commonLayout,
+                yaxis: { title: "Percentage Change (%)", gridcolor: 'rgba(0,0,0,0.05)' }
+            };
+
+            Plotly.newPlot('returns-plot', [r_trace1, r_trace2], r_layout);
+        }
+    </script>
+</body>
+</html>

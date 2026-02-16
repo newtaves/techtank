@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QuantVista | Market Dashboard</title>
+
+<!-- Plotly.js CDN -->
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<style>
+/* ===== RESET ===== */
+* {
+    box-sizing: border-box;
+    font-family: Inter, system-ui, sans-serif;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(
+        135deg,
+        #f6b7c9 0%,
+        #f4d9df 30%,
+        #f7f7f7 55%,
+        #d8eef6 75%,
+        #bfe3f3 100%
+    );
+    color: #020617;
+}
+
+/* ===== GLASS CARD ===== */
+.glass {
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(16px);
+    border-radius: 20px;
+    border: 1px solid rgba(0,0,0,0.08);
+    box-shadow: 0 20px 40px -20px rgba(0,0,0,0.25);
+}
+
+/* ===== LAYOUT ===== */
+.container {
+    max-width: 1200px;
+    margin: auto;
+    padding: 40px 30px;
+}
+
+.top-nav {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 30px;
+    padding: 0 10px;
+}
+
+.top-nav a {
+    margin-left: 28px;
+    text-decoration: none;
+    color: #020617;
+    font-weight: 600;
+    font-size: 1.05rem;
+    transition: color 0.3s;
+}
+
+.top-nav a:hover {
+    color: #475569;
+}
+
+/* ===== HEADER ===== */
+h1 {
+    font-size: 2.4rem;
+    margin-bottom: 10px;
+}
+.sub {
+    color: #475569;
+    margin-bottom: 30px;
+}
+
+/* ===== EXPANDER & FORM ===== */
+.expander {
+    padding: 24px;
+    margin-bottom: 30px;
+}
+.expander h2 {
+    margin-top: 0;
+    font-size: 1.2rem;
+}
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+select, button {
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgb(0, 0, 0);
+    background: rgb(255, 255, 255);
+    font-weight: 600;
+}
+
+button {
+    cursor: pointer;
+    transition: all .3s ease;
+}
+button:hover {
+    background: rgb(0, 0, 0);
+    color: rgb(255, 255, 255);
+    transform: translateY(-2px);
+}
+
+select {
+    cursor: pointer;
+    transition: all .3s ease;
+}
+
+select:hover {
+    background: rgb(0, 0, 0);
+    color: rgb(255, 255, 255);
+    transform: translateY(-2px);
+}
+
+/* ===== DASHBOARD CHARTS ===== */
+.chart-card {
+    padding: 24px;
+    margin-bottom: 40px;          /* more space between stacked charts */
+    width: 100%;
+    overflow: visible;                  /* full width */
+}
+
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.chart-header h3 {
+    margin: 0;
+}
+
+/* ===== ACTION ROW ===== */
+.action-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 20px;
+}
+.action-row button {
+    flex: 1;
+}
+
+/* ===== CLEAR BTN ===== */
+.clear-btn {
+    background: #020617;
+    color: rgb(255, 255, 255);
+    margin: 10px 0 35px;
+    padding: 14px 24px;
+    cursor: pointer;
+    transition: all .3s ease;
+}
+
+.clear-btn:hover {
+    background: rgb(255, 255, 255);
+    color: rgb(0, 0, 0);
+    transform: translateY(-2px);
+}
+
+/* Chart container - vertical stack only */
+#charts-container {
+    margin-top: 20px;
+}
+
+/* Chart div inside card */
+.plotly-chart {
+    width: 100%;
+    margin: 20px 0;
+}
+
+/* Wider layout on large screens */
+@media (min-width: 1400px) {
+    .container {
+        max-width: 1400px;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- TOP RIGHT NAVIGATION -->
+    <div class="top-nav">
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('dashboard_market.dashboard_market') }}">Market Dashboard</a>
+        <a href="{{ url_for('market.market') }}">Market Charts</a>
+        <a href="{{ url_for('compare_market.compare_market') }}">Market Comparison</a>
+        <a href="{{ url_for('ask_ai.ask_ai') }}">Ask AI</a>
+    </div>
+
+    <h1>📊 Market Charts</h1>
+    <p class="sub">Track markets, analyze trends, and dive into quant metrics.</p>
+
+    <!-- ADD NEW CHART -->
+    <div class="glass expander">
+        <h2>Add New Market Chart</h2>
+        <div class="form-row">
+            <select id="Region">
+                <option value="">Select Region</option>
+                {% for Region in options_map.keys() %}
+                    <option value="{{ Region }}">{{ Region }}</option>
+                {% endfor %}
+            </select>
+            <select id="market">
+                <option value="">Select Market</option>
+            </select>
+            <select id="period">
+                <option value="">Select Period</option>
+                {% for label, value in period_options.items() %}
+                    <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="button" onclick="addToDashboard()">Add to Dashboard</button>
+        </div>
+
+        <script>
+            const OPTIONS_MAP = {{ options_map | tojson | safe }};
+        </script>
+        <script>
+            const RegionSelect = document.getElementById("Region");
+            const marketSelect = document.getElementById("market");
+            const periodSelect = document.getElementById('period');
+
+            RegionSelect.addEventListener("change", () => {
+                marketSelect.innerHTML = '<option value="">Select Market</option>';
+                const Region = RegionSelect.value;
+                if (!Region) return;
+                const markets = OPTIONS_MAP[Region];
+                if (markets) {
+                    Object.entries(markets).forEach(([marketName, ticker]) => {
+                        const option = document.createElement("option");
+                        option.value = ticker;
+                        option.textContent = marketName;
+                        marketSelect.appendChild(option);
+                    });
+                }
+            });
+
+            function addToDashboard() {
+                const Region = document.getElementById('Region').value;
+                const market = document.getElementById('market').value;
+                const period = document.getElementById('period').value;
+
+                const periodName = periodSelect.options[periodSelect.selectedIndex].text;
+                const marketName = marketSelect.options[marketSelect.selectedIndex].text;
+
+                if (!Region || !market || !period) {
+                    let missing = [];
+                    if (!Region) missing.push("Region");
+                    if (!market) missing.push("Market");
+                    if (!period) missing.push("Time Period");
+                    alert("Please select the following: " + missing.join(", "));
+                    return;
+                }
+
+                fetch('/market/add_to_dashboard', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        'Region': Region,
+                        'market': market,
+                        'period': period,
+                        'market_name': marketName,
+                        'period_value': periodName
+                    }),
+                })
+                .then(response => {
+                    if (!response.ok) throw new Error('Network response was not ok');
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Success:', data);
+
+                    if (data.status !== 'success') {
+                        alert("Server error: " + (data.message || 'Unknown'));
+                        return;
+                    }
+
+                    const chartData = data.chart_data;
+
+                    // Create new full-width chart card
+                    const card = document.createElement('div');
+                    card.className = 'glass chart-card';
+
+                    const chartId = 'chart-' + Date.now();
+
+                    // ── Store selection data on the card element for later use ────────────────
+                    card.dataset.region     = Region;
+                    card.dataset.market     = market;          // ticker symbol e.g. "^GSPC", "^DJI"
+                    card.dataset.marketName = marketName;
+                    card.dataset.period     = period;          // e.g. "5y", "1y", "max"
+                    // card.dataset.periodName = periodName;    // optional - if needed on quant page
+
+                    card.innerHTML = `
+                        <div class="chart-header">
+                            <h3>${chartData.name || marketName + ' (' + period + ')'}</h3>
+                        </div>
+                        <div class="plotly-chart" id="${chartId}"></div>
+                        <div class="action-row">
+                            <button class="remove-btn" onclick="this.closest('.chart-card').remove()">Remove</button>
+                            <button class="quant-btn">View Quant Metrics</button>
+                        </div>
+                    `;
+
+                    document.getElementById('charts-container').appendChild(card);
+
+                    // Render Plotly chart
+                    const fig = JSON.parse(chartData.plotly_json);
+                    Plotly.newPlot(chartId, fig.data, fig.layout, { responsive: true });
+
+                    // ── Add click handler for "View Quant Metrics" ────────────────────────────
+                    const quantButton = card.querySelector('.quant-btn');
+                    quantButton.addEventListener('click', () => {
+                        const params = new URLSearchParams({
+                            region:      card.dataset.region,
+                            market:      card.dataset.market,     // ticker
+                            market_name: card.dataset.marketName,
+                            period:      card.dataset.period,
+                            // period_name: card.dataset.periodName   // optional
+                        });
+
+                        // Change this path to match your actual Flask route
+                        const quantUrl = `/quant-metrics?${params.toString()}`;
+                        // Alternative examples:
+                        // const quantUrl = `/market/quant?${params}`;
+                        // const quantUrl = `/dashboard/quant?${params}`;
+
+                        window.location.href = quantUrl;
+
+                        // If you prefer opening in new tab:
+                        // window.open(quantUrl, '_blank');
+                    });
+                })
+                .catch((error) => {
+                    console.error('Error:', error);
+                    alert("Failed to load chart: " + error.message);
+                });
+            }
+
+            function clearAllCharts() {
+                if (!document.getElementById('charts-container').children.length) return;
+
+                if (confirm("Remove all charts from dashboard?")) {
+                    document.getElementById('charts-container').innerHTML = '';
+                }
+            }
+        </script>
+    </div>
+
+    <button class="clear-btn glass" onclick="clearAllCharts()">Clear All Charts</button>
+
+    <!-- CHARTS CONTAINER - new charts stack vertically here -->
+    <div id="charts-container">
+    </div>
+
+</div>
+
+</body>
+</html>

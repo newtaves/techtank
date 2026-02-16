@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QuantVista | Market Dashboard</title>
+
+<!-- Plotly.js CDN -->
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<style>
+/* ===== RESET ===== */
+* {
+    box-sizing: border-box;
+    font-family: Inter, system-ui, sans-serif;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(
+        135deg,
+        #f6b7c9 0%,
+        #f4d9df 30%,
+        #f7f7f7 55%,
+        #d8eef6 75%,
+        #bfe3f3 100%
+    );
+    color: #020617;
+}
+
+/* ===== GLASS CARD ===== */
+.glass {
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(16px);
+    border-radius: 20px;
+    border: 1px solid rgba(0,0,0,0.08);
+    box-shadow: 0 20px 40px -20px rgba(0,0,0,0.25);
+}
+
+/* ===== LAYOUT ===== */
+.container {
+    max-width: 1200px;
+    margin: auto;
+    padding: 40px 30px;
+}
+
+.top-nav {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 30px;
+    padding: 0 10px;
+}
+
+.top-nav a {
+    margin-left: 28px;
+    text-decoration: none;
+    color: #020617;
+    font-weight: 600;
+    font-size: 1.05rem;
+    transition: color 0.3s;
+}
+
+.top-nav a:hover {
+    color: #475569;
+}
+
+/* ===== HEADER ===== */
+h1 {
+    font-size: 2.4rem;
+    margin-bottom: 10px;
+}
+.sub {
+    color: #475569;
+    margin-bottom: 30px;
+}
+
+/* ===== EXPANDER & FORM ===== */
+.expander {
+    padding: 24px;
+    margin-bottom: 30px;
+}
+.expander h2 {
+    margin-top: 0;
+    font-size: 1.2rem;
+}
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+select, button {
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgb(0, 0, 0);
+    background: rgb(255, 255, 255);
+    font-weight: 600;
+}
+
+button {
+    cursor: pointer;
+    transition: all .3s ease;
+}
+button:hover {
+    background: rgb(0, 0, 0);
+    color: rgb(255, 255, 255);
+    transform: translateY(-2px);
+}
+
+select {
+    cursor: pointer;
+    transition: all .3s ease;
+}
+
+select:hover {
+    background: rgb(0, 0, 0);
+    color: rgb(255, 255, 255);
+    transform: translateY(-2px);
+}
+
+/* ===== METRICS CAROUSEL ===== */
+.metrics-carousel {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 40px;
+    max-width: 100%;
+}
+
+.metrics-flex {
+    display: flex;
+    transition: transform 0.5s ease;
+}
+
+.metric-card {
+    flex: 0 0 220px;
+    margin-right: 20px;
+    padding: 20px;
+    text-align: center;
+    border-radius: 16px;
+}
+
+.metric-card h4 {
+    margin: 0 0 8px;
+    font-size: 0.95rem;
+    color: #475569;
+}
+
+.metric-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 6px 0;
+}
+
+.metric-change-positive {
+    color: #16a34a;
+    font-weight: 600;
+}
+
+.metric-change-negative {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+.returns-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.pill {
+    background: rgba(0,0,0,0.06);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.arrow-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255,255,255,0.8);
+    border: none;
+    cursor: pointer;
+    padding: 10px 15px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    transition: background 0.3s;
+    z-index: 5;
+}
+
+.arrow-btn:hover {
+   background: rgba(255,255,255,1);
+    transform: translateY(-50%);
+}
+
+.left {
+    left: 10px;
+}
+
+.right {
+    right: 10px;
+}
+
+.lock-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 1.2rem;
+}
+
+/* ===== DASHBOARD CHARTS ===== */
+.chart-card {
+    padding: 24px;
+    margin-bottom: 40px;
+    width: 100%;
+}
+
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+.chart-header h3 {
+    margin: 0;
+}
+
+/* ===== ACTION ROW ===== */
+.action-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 20px;
+}
+.action-row button {
+    flex: 1;
+}
+
+/* ===== CLEAR BTN ===== */
+.clear-btn {
+    background: #020617;
+    color: white;
+    margin: 10px 0 35px;
+    padding: 14px 24px;
+    cursor: pointer;
+    transition: all .3s ease;
+    border: none;
+}
+
+.clear-btn:hover {
+    background: white;
+    color: #020617;
+    transform: translateY(-2px);
+}
+
+/* Chart container */
+#charts-container {
+    margin-top: 20px;
+}
+
+.plotly-chart {
+    width: 100%;
+    height: 420px;
+    margin: 20px 0;
+}
+
+.returns-pills {
+    display: flex;
+    flex-wrap: nowrap;          /* ← changed from wrap → force single line */
+    gap: 10px;
+    justify-content: center;
+    margin-top: 12px;
+    overflow-x: auto;           /* ← allow horizontal scroll if too many */
+    padding-bottom: 4px;        /* space for scrollbar if appears */
+}
+
+/* Optional: nicer scrollbar appearance */
+.returns-pills::-webkit-scrollbar {
+    height: 6px;
+}
+.returns-pills::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,0.3);
+    border-radius: 3px;
+}
+
+/* Wider layout */
+@media (min-width: 1400px) {
+    .container {
+        max-width: 1400px;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- TOP RIGHT NAVIGATION -->
+    <div class="top-nav">
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('dashboard_market.dashboard_market') }}">Market Dashboard</a>
+        <a href="{{ url_for('market.market') }}">Market Charts</a>
+        <a href="{{ url_for('compare_market.compare_market') }}">Market Comparison</a>
+        <a href="{{ url_for('ask_ai.ask_ai') }}">Ask AI</a>
+    </div>
+
+    <h1>📊 Market Dashboard</h1>
+    <p class="sub">Track markets, analyze trends, and dive into quant metrics.</p>
+
+    <!-- ADD NEW CHART / CONTROLS -->
+    <div class="glass expander">
+        <div class="form-row">
+            <select id="Region">
+                <option value="">Select Region</option>
+                {% for Region in options_map.keys() %}
+                    <option value="{{ Region }}">{{ Region }}</option>
+                {% endfor %}
+            </select>
+            <select id="market">
+                <option value="">Select Market</option>
+            </select>
+            <select id="period">
+                <option value="">Select Period</option>
+                {% for label, value in period_options.items() %}
+                    <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="button" onclick="Check()">Create Dashboard</button>
+        </div>
+
+        <script>
+            const OPTIONS_MAP = {{ options_map | tojson | safe }};
+        </script>
+
+        <script>
+            const RegionSelect = document.getElementById("Region");
+            const marketSelect = document.getElementById("market");
+            const periodSelect = document.getElementById('period');
+
+            RegionSelect.addEventListener("change", () => {
+                marketSelect.innerHTML = '<option value="">Select Market</option>';
+                const region = RegionSelect.value;
+                if (!region) return;
+                const markets = OPTIONS_MAP[region];
+                if (markets) {
+                    Object.entries(markets).forEach(([marketName, ticker]) => {
+                        const option = document.createElement("option");
+                        option.value = ticker;
+                        option.textContent = marketName;
+                        marketSelect.appendChild(option);
+                    });
+                }
+            });
+
+            function Check() {
+                const region = RegionSelect.value;
+                const market = marketSelect.value;
+                const period = periodSelect.value;
+
+                const marketName = marketSelect.options[marketSelect.selectedIndex]?.text || "Unknown";
+                const periodName = periodSelect.options[periodSelect.selectedIndex]?.text || "Unknown";
+
+                if (!region || !market || !period) {
+                    let missing = [];
+                    if (!region) missing.push("Region");
+                    if (!market) missing.push("Market");
+                    if (!period) missing.push("Period");
+                    alert("Please select: " + missing.join(", "));
+                    return;
+                }
+
+                document.getElementById('metrics-flex').innerHTML = '';
+                document.getElementById('charts-container').innerHTML = '';
+
+
+                fetch('/dashboard-market/get_market_data', {   // ← Updated endpoint to match your backend
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        'Region': region,
+                        'market': market,
+                        'period': period,
+                        'market_name': marketName
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) throw new Error('Network error ' + response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.status !== 'success') {
+                        alert("Error: " + (data.message || 'Unknown'));
+                        return;
+                    }
+
+                    // ── Add Metrics Panel ───────────────────────────────
+                    addMetricsPanel(data.metrics, marketName);
+
+                    // ── Add Chart Card ──────────────────────────────────
+                    const chartId = 'chart-' + Date.now();
+                    const card = document.createElement('div');
+                    card.className = 'glass chart-card';
+
+                    card.innerHTML = `
+                        <div class="chart-header">
+                            <h3>${marketName} (${periodName})</h3>
+                        </div>
+                        <div class="plotly-chart" id="${chartId}"></div>
+                    `;
+
+                    document.getElementById('charts-container').appendChild(card);
+
+                    // Plotly expects data + layout – assuming backend returns plotly_json
+                    // If your backend still returns chart_data as array of dicts, convert here
+                    if (data.plotly_json) {
+                        const fig = JSON.parse(data.plotly_json);
+                        Plotly.newPlot(chartId, fig.data, fig.layout, { responsive: true });
+                    } else if (data.chart_data) {
+                        // Fallback: create simple candlestick from OHLC
+                        const trace = {
+                            x: data.chart_data.map(d => d.Date),
+                            open: data.chart_data.map(d => d.Open),
+                            high: data.chart_data.map(d => d.High),
+                            low: data.chart_data.map(d => d.Low),
+                            close: data.chart_data.map(d => d.Close),
+                            type: 'candlestick',
+                            increasing: {line: {color: '#16a34a'}},
+                            decreasing: {line: {color: '#dc2626'}}
+                        };
+                        const layout = {
+                            title: false,
+                            xaxis: { rangeslider: { visible: false } },
+                            yaxis: { title: 'Price' },
+                            margin: { l: 50, r: 30, t: 20, b: 50 },
+                            height: 420,
+                            paper_bgcolor: "rgba(0,0,0,0)",
+                            plot_bgcolor: "rgba(0,0,0,0)"
+                        };
+                        Plotly.newPlot(chartId, [trace], layout, { responsive: true });
+                    }
+                    
+                    if (data.future_chart_data && data.future_chart_data.length > 0) {
+                        const forecastChartId = 'forecast-' + Date.now();
+                        const forecastCard = document.createElement('div');
+                        forecastCard.className = 'glass chart-card';
+
+                        forecastCard.innerHTML = `
+                            <div class="chart-header">
+                                <h3>${marketName} — 10-Day Transformer Forecast</h3>
+                            </div>
+                            <div class="plotly-chart" id="${forecastChartId}"></div>
+                        `;
+
+                        document.getElementById('charts-container').appendChild(forecastCard);
+
+                        // Create candlestick trace for forecast
+                        const forecastTrace = {
+                            x: data.future_chart_data.map(d => d.Date),
+                            open: data.future_chart_data.map(d => d.Open),
+                            high: data.future_chart_data.map(d => d.High),
+                            low: data.future_chart_data.map(d => d.Low),
+                            close: data.future_chart_data.map(d => d.Close),
+                            type: 'candlestick',
+                            increasing: {line: {color: '#8b5cf6'}},   // purple-ish for future
+                            decreasing: {line: {color: '#a78bfa'}},
+                            name: 'Forecast'
+                        };
+
+                        const forecastLayout = {
+                            title: false,
+                            xaxis: {
+                                rangeslider: { visible: false },
+                                type: 'date'
+                            },
+                            yaxis: { title: 'Price' },
+                            margin: { l: 50, r: 30, t: 20, b: 50 },
+                            height: 420,
+                            paper_bgcolor: "rgba(0,0,0,0)",
+                            plot_bgcolor: "rgba(0,0,0,0)",
+                            annotations: [{
+                                text: "Forecast (Transformer 10-day)",
+                                x: 0.02,
+                                y: 0.98,
+                                xref: 'paper',
+                                yref: 'paper',
+                                showarrow: false,
+                                font: { size: 14, color: '#6b7280' }
+                            }]
+                        };
+
+                        Plotly.newPlot(forecastChartId, [forecastTrace], forecastLayout, { responsive: true });
+                    }
+
+                    if (data.pattern_prediction && data.pattern_prediction.chart_data.length > 0) {
+                        const patternChartId = 'pattern-' + Date.now();
+                        const patternCard = document.createElement('div');
+                        patternCard.className = 'glass chart-card';
+
+                        patternCard.innerHTML = `
+                            <div class="chart-header">
+                                <h3>${marketName} — Pattern-Based Forecast</h3>
+                            </div>
+                            <div class="plotly-chart" id="${patternChartId}"></div>
+                            
+                            <div style="margin-top: 20px;">
+                                <h4>Similar Historical Patterns</h4>
+                                <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                                    <thead>
+                                        <tr style="border-bottom: 1px solid rgba(0,0,0,0.1); text-align: left;">
+                                            <th style="padding: 8px;">Rank</th>
+                                            <th style="padding: 8px;">Ticker</th>
+                                            <th style="padding: 8px;">Date</th>
+                                            <th style="padding: 8px;">Correlation</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pattern-debug-body-${patternChartId}">
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+
+                        document.getElementById('charts-container').appendChild(patternCard);
+
+                        // Fill debug info
+                        const tbody = document.getElementById(`pattern-debug-body-${patternChartId}`);
+                        data.pattern_prediction.debug_info.forEach(info => {
+                            const row = document.createElement('tr');
+                            row.style.borderBottom = '1px solid rgba(0,0,0,0.05)';
+                            row.innerHTML = `
+                                <td style="padding: 8px;">#${info.rank}</td>
+                                <td style="padding: 8px;">${info.ticker}</td>
+                                <td style="padding: 8px;">${info.date}</td>
+                                <td style="padding: 8px;">${info.corr.toFixed(4)}</td>
+                            `;
+                            tbody.appendChild(row);
+                        });
+
+                        // Create candlestick trace for pattern forecast
+                        const patternTrace = {
+                            x: data.pattern_prediction.chart_data.map(d => d.Date),
+                            open: data.pattern_prediction.chart_data.map(d => d.Open),
+                            high: data.pattern_prediction.chart_data.map(d => d.High),
+                            low: data.pattern_prediction.chart_data.map(d => d.Low),
+                            close: data.pattern_prediction.chart_data.map(d => d.Close),
+                            type: 'candlestick',
+                            increasing: {line: {color: '#8b5cf6'}},   // purple (same as LSTM)
+                            decreasing: {line: {color: '#a78bfa'}},
+                            name: 'Pattern Forecast'
+                        };
+
+                        const patternLayout = {
+                            title: false,
+                            xaxis: {
+                                rangeslider: { visible: false },
+                                type: 'date'
+                            },
+                            yaxis: { title: 'Price' },
+                            margin: { l: 50, r: 30, t: 20, b: 50 },
+                            height: 420,
+                            paper_bgcolor: "rgba(0,0,0,0)",
+                            plot_bgcolor: "rgba(0,0,0,0)",
+                            annotations: [{
+                                text: "Forecast (Pattern-Based 30-day)",
+                                x: 0.02,
+                                y: 0.98,
+                                xref: 'paper',
+                                yref: 'paper',
+                                showarrow: false,
+                                font: { size: 14, color: '#6b7280' }
+                            }]
+                        };
+
+                        Plotly.newPlot(patternChartId, [patternTrace], patternLayout, { responsive: true });
+                    }
+
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert("Failed to load data: " + err.message);
+                });
+            }
+
+            function addMetricsPanel(metrics, marketName) {
+                const container = document.getElementById('metrics-flex');
+                const return_row = document.getElementById('returns');
+                if (!container) return;
+
+                const changeClass = metrics.change_percent >= 0 ? 'metric-change-positive' : 'metric-change-negative';
+                 
+                let html = `
+                    <div class="metric-card glass">
+                        <h4>Current Price</h4>
+                        <div class="metric-value">${metrics.current_price.toLocaleString('en-IN')}</div>
+                        <div class="${changeClass}">
+                            ${metrics.change > 0 ? '+' : ''}${metrics.change.toFixed(2)} 
+                            (${metrics.change_percent > 0 ? '+' : ''}${metrics.change_percent.toFixed(2)}%)
+                        </div>
+                        <div style="margin-top:8px;font-size:0.9rem;color:#475569;">
+                            Updated: ${metrics.timestamp}
+                        </div>
+                    </div>
+
+                    <div class="metric-card glass">
+                        <h4>Open / High / Low</h4>
+                        <div class="metric-value">${metrics.open.toFixed(2)} / ${metrics.high.toFixed(2)} / ${metrics.low.toFixed(2)}</div>
+                        <div class="pill">Prev Close: ${metrics.previous_close.toFixed(2)}</div>
+                    </div>
+
+                    <div class="metric-card glass">
+                        <h4>52-Week Range</h4>
+                        <div class="metric-value">${metrics.fifty_two_week_low?.toFixed(2) || '—'} — ${metrics.fifty_two_week_high?.toFixed(2) || '—'}</div>
+                        ${metrics.trailing_pe ? `<div class="pill">P/E: ${metrics.trailing_pe.toFixed(2)}</div>` : ''}
+                    </div>
+                `;
+
+                // Add volume if meaningful
+                if (metrics.volume > 0) {
+                    html += `
+                        <div class="metric-card glass">
+                            <h4>Volume</h4>
+                            <div class="metric-value">${metrics.volume.toLocaleString()}</div>
+                        </div>
+                    `;
+                }
+
+                // Add market cap if available
+                if (metrics.market_cap) {
+                    html += `
+                        <div class="metric-card glass">
+                            <h4>Market Cap</h4>
+                            <div class="metric-value">${(metrics.market_cap / 1e9).toFixed(2)}B</div>
+                        </div>
+                    `;
+                }
+                
+                // Additional tool-based metrics
+                if (metrics.log_return !== undefined) {
+                    html += `
+                        <div class="metric-card glass">
+                            <h4>Log Return</h4>
+                            <div class="metric-value">${metrics.log_return.toFixed(4)}</div>
+                        </div>
+                    `;
+                }
+
+                if (metrics.support !== undefined && metrics.resistance !== undefined) {
+                    html += `
+                        <div class="metric-card glass">
+                            <h4>Support / Resistance</h4>
+                            <div class="metric-value">${metrics.support.toFixed(2)} / ${metrics.resistance.toFixed(2)}</div>
+                        </div>
+                    `;
+                }
+
+                if (metrics.rolling_min !== undefined && metrics.rolling_max !== undefined) {
+                    html += `
+                        <div class="metric-card glass">
+                            <h4>Rolling Min / Max</h4>
+                            <div class="metric-value">${metrics.rolling_min.toFixed(2)} / ${metrics.rolling_max.toFixed(2)}</div>
+                        </div>
+                    `;
+                }
+
+                if (metrics.ma !== undefined) {
+                    html += `
+                        <div class="metric-card glass">
+                            <h4>Moving Average</h4>
+                            <div class="metric-value">${metrics.ma.toFixed(2)}</div>
+                        </div>
+                    `;
+                }
+
+                if (metrics.mad !== undefined) {
+                    html += `
+                        <div class="metric-card glass">
+                            <h4>Mean Abs Deviation</h4>
+                            <div class="metric-value">${metrics.mad.toFixed(4)}</div>
+                        </div>
+                    `;
+                }
+
+                if (metrics.vol !== undefined) {
+                    html += `
+                        <div class="metric-card glass">
+                            <h4>Volatility</h4>
+                            <div class="metric-value">${metrics.vol.toFixed(4)}</div>
+                        </div>
+                    `;
+                }
+
+                if (metrics.vol_ratio !== undefined) {
+                    html += `
+                        <div class="metric-card glass">
+                            <h4>Vol Ratio</h4>
+                            <div class="metric-value">${metrics.vol_ratio.toFixed(2)}</div>
+                        </div>
+                    `;
+                }
+
+                let return_html = ''
+                // Returns card
+                if (metrics.returns && Object.keys(metrics.returns).length > 0) {
+                    const periodLabels = {
+                        "5d":   "5 Days",
+                        "1mo":  "1 Month",
+                        "3mo":  "3 Months",
+                        "6mo":  "6 Months",
+                        "1y":   "1 Year",
+                        "5y":   "5 Years",
+                        "max":  "Max"
+                    };
+
+                    return_html += `
+                        <div class="metric-card glass">
+                            <h4>Returns</h4>
+                            <div class="returns-pills">
+                                ${Object.entries(metrics.returns)
+                                    .map(([p, val]) => {
+                                        const label = periodLabels[p] || p;
+                                        const displayVal = (val != null && !isNaN(val)) 
+                                            ? val.toFixed(2) + "%" 
+                                            : "—";
+                                        const className = (val != null && val >= 0) 
+                                            ? 'metric-change-positive' 
+                                            : 'metric-change-negative';
+                                        
+                                        return `
+                                            <div class="pill ${className}">
+                                                ${label}: ${displayVal}
+                                            </div>
+                                        `;
+                                    })
+                                    .join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+
+                container.innerHTML = html;
+                return_row.innerHTML = return_html;
+
+                // Setup carousel if more than 5 cards
+                const flex = document.getElementById('metrics-flex');
+                const carousel = document.getElementById('metrics-carousel');
+                const lockBtn = document.getElementById('lock-btn');
+                const prevBtn = document.getElementById('prev-btn');
+                const nextBtn = document.getElementById('next-btn');
+
+                let currentIndex = 0;
+                let isLocked = false;
+                const slideDuration = 3000;
+                let intervalId;
+                let prevTranslate = 0;
+
+                const startAuto = () => {
+                    intervalId = setInterval(nextSlide, slideDuration);
+                };
+
+                const stopAuto = () => {
+                    clearInterval(intervalId);
+                };
+
+                const numCards = flex.children.length;
+                if (numCards <= 5) {
+                    prevBtn.style.display = 'none';
+                    nextBtn.style.display = 'none';
+                    lockBtn.style.display = 'none';
+                    return;
+                }
+
+                // Duplicate cards for infinite scrolling
+                flex.innerHTML += flex.innerHTML;
+                const slides = flex.children;
+                const slideWidth = slides[0].offsetWidth + parseInt(getComputedStyle(slides[0]).marginRight);
+
+                function nextSlide() {
+                    currentIndex++;
+                    flex.style.transition = 'transform 0.5s ease';
+                    flex.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
+                }
+
+                function prevSlide() {
+                    currentIndex--;
+                    flex.style.transition = 'transform 0.5s ease';
+                    flex.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
+                }
+
+                flex.addEventListener('transitionend', () => {
+                    if (currentIndex >= numCards) {
+                        flex.style.transition = 'none';
+                        currentIndex -= numCards;
+                        flex.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
+                    } else if (currentIndex < 0) {
+                        flex.style.transition = 'none';
+                        currentIndex += numCards;
+                        flex.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
+                    }
+                });
+
+                // Arrow buttons
+                prevBtn.addEventListener('click', () => {
+                    stopAuto();
+                    prevSlide();
+                    if (!isLocked) startAuto();
+                });
+
+                nextBtn.addEventListener('click', () => {
+                    stopAuto();
+                    nextSlide();
+                    if (!isLocked) startAuto();
+                });
+
+                // Lock button
+                lockBtn.addEventListener('click', () => {
+                    isLocked = !isLocked;
+                    if (isLocked) {
+                        stopAuto();
+                        lockBtn.textContent = '🔓';
+                    } else {
+                        startAuto();
+                        lockBtn.textContent = '🔒';
+                    }
+                });
+
+                // Drag/grab functionality
+                let isDragging = false;
+                let startPos = 0;
+                let currentTranslate = 0;
+
+                flex.addEventListener('pointerdown', (e) => {
+                    stopAuto();
+                    isDragging = true;
+                    startPos = e.clientX;
+                    currentTranslate = prevTranslate;
+                    flex.style.transition = 'none';
+                });
+
+                flex.addEventListener('pointermove', (e) => {
+                    if (isDragging) {
+                        const diff = e.clientX - startPos;
+                        flex.style.transform = `translateX(${currentTranslate + diff}px)`;
+                    }
+                });
+
+                flex.addEventListener('pointerup', () => {
+                    if (isDragging) {
+                        isDragging = false;
+                        flex.style.transition = 'transform 0.5s ease';
+                        const movedBy = -parseFloat(flex.style.transform.match(/-?[\d\.]+/)?.[0] || 0) / slideWidth;
+                        currentIndex = Math.round(movedBy);
+                        prevTranslate = -currentIndex * slideWidth;
+                        flex.style.transform = `translateX(${prevTranslate}px)`;
+
+                        // Reset for infinite
+                        if (currentIndex >= numCards) {
+                            flex.style.transition = 'none';
+                            currentIndex -= numCards;
+                            prevTranslate = -currentIndex * slideWidth;
+                            flex.style.transform = `translateX(${prevTranslate}px)`;
+                        } else if (currentIndex < 0) {
+                            flex.style.transition = 'none';
+                            currentIndex += numCards;
+                            prevTranslate = -currentIndex * slideWidth;
+                            flex.style.transform = `translateX(${prevTranslate}px)`;
+                        }
+
+                        if (!isLocked) startAuto();
+                    }
+                });
+
+                flex.addEventListener('pointerleave', () => {
+                    if (isDragging) {
+                        // Treat as pointerup
+                        isDragging = false;
+                        flex.style.transition = 'transform 0.5s ease';
+                        const movedBy = -parseFloat(flex.style.transform.match(/-?[\d\.]+/)?.[0] || 0) / slideWidth;
+                        currentIndex = Math.round(movedBy);
+                        prevTranslate = -currentIndex * slideWidth;
+                        flex.style.transform = `translateX(${prevTranslate}px)`;
+
+                        if (currentIndex >= numCards) {
+                            flex.style.transition = 'none';
+                            currentIndex -= numCards;
+                            prevTranslate = -currentIndex * slideWidth;
+                            flex.style.transform = `translateX(${prevTranslate}px)`;
+                        } else if (currentIndex < 0) {
+                            flex.style.transition = 'none';
+                            currentIndex += numCards;
+                            prevTranslate = -currentIndex * slideWidth;
+                            flex.style.transform = `translateX(${prevTranslate}px)`;
+                        }
+
+                        if (!isLocked) startAuto();
+                    }
+                });
+
+                startAuto();
+            }
+        </script>
+    </div>
+
+    <!-- METRICS DASHBOARD (updated dynamically) -->
+    <div id="metrics-carousel" class="metrics-carousel">
+        <div id="metrics-flex" class="metrics-flex"></div>
+        <button id="prev-btn" class="arrow-btn left">&lt;</button>
+        <button id="next-btn" class="arrow-btn right">&gt;</button>
+        <button id="lock-btn" class="lock-btn">🔒</button>
+    </div>
+
+    <div id="returns"></div>
+
+    <!-- CHARTS STACK -->
+    <div id="charts-container"></div>
+
+</div>
+
+</body>
+</html>
